@@ -1,0 +1,61 @@
+
+in air
+ADC: 2168.01 | Voltage: 1.747 V
+ADC: 2122.29 | Voltage: 1.710 V
+ADC: 2209.11 | Voltage: 1.780 V
+ADC: 2120.56 | Voltage: 1.709 V
+ADC: 2201.43 | Voltage: 1.774 V
+ADC: 2107.98 | Voltage: 1.699 V
+ADC: 2213.15 | Voltage: 1.783 V
+ADC: 2127.42 | Voltage: 1.714 V
+ADC: 2203.70 | Voltage: 1.776 V
+ADC: 2154.86 | Voltage: 1.737 V
+ADC: 2138.53 | Voltage: 1.723 V
+ADC: 2216.94 | Voltage: 1.787 V
+
+in 6.86pH
+ADC: 1677.35 | Voltage: 1.352 V
+ADC: 1675.24 | Voltage: 1.350 V
+ADC: 1690.37 | Voltage: 1.362 V
+ADC: 1703.21 | Voltage: 1.373 V
+ADC: 1677.23 | Voltage: 1.352 V
+ADC: 1672.31 | Voltage: 1.348 V
+ADC: 1703.86 | Voltage: 1.373 V
+ADC: 1694.47 | Voltage: 1.366 V
+ADC: 1678.43 | Voltage: 1.353 V
+ADC: 1682.57 | Voltage: 1.356 V
+ADC: 1690.68 | Voltage: 1.362 V
+ADC: 1684.89 | Voltage: 1.358 V
+ADC: 1690.53 | Voltage: 1.362 V
+
+in 4.01pH
+ADC: 2324.64 | Voltage: 1.873 V
+ADC: 2328.11 | Voltage: 1.876 V
+ADC: 2337.24 | Voltage: 1.883 V
+ADC: 2314.12 | Voltage: 1.865 V
+ADC: 2338.11 | Voltage: 1.884 V
+ADC: 2320.75 | Voltage: 1.870 V
+ADC: 2341.58 | Voltage: 1.887 V
+ADC: 2342.22 | Voltage: 1.888 V
+ADC: 2327.62 | Voltage: 1.876 V
+ADC: 2338.16 | Voltage: 1.884 V
+ADC: 2349.59 | Voltage: 1.893 V
+ADC: 2326.37 | Voltage: 1.875 V
+ADC: 2344.87 | Voltage: 1.890 V
+
+
+in 9.18pH
+ADC: 1200.34 | Voltage: 0.967 V
+ADC: 1208.39 | Voltage: 0.974 V
+ADC: 1186.35 | Voltage: 0.956 V
+ADC: 1203.26 | Voltage: 0.970 V
+ADC: 1181.77 | Voltage: 0.952 V
+ADC: 1218.92 | Voltage: 0.982 V
+ADC: 1195.60 | Voltage: 0.963 V
+ADC: 1191.36 | Voltage: 0.960 V
+ADC: 1205.57 | Voltage: 0.972 V
+ADC: 1215.18 | Voltage: 0.979 V
+ADC: 1189.05 | Voltage: 0.958 V
+ADC: 1194.80 | Voltage: 0.963 V
+ADC: 1198.40 | Voltage: 0.966 V
+ADC: 1221.41 | Voltage: 0.984 V
