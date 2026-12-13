@@ -1,0 +1,14 @@
+node_modules
+.next
+.env*.local
+.env
+*.log
+functions/lib
+functions/node_modules
+functions/src/shared
+service-account*.json
+.vercel
+next-env.d.ts
+
+# Local ESP32 credentials
+firmware/esp32_node/config.local.h

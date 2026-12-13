@@ -1,0 +1,7 @@
+{
+  "indexes": [
+    { "collectionGroup": "sensorReadings", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "stationId", "order": "ASCENDING" }, { "fieldPath": "ts", "order": "DESCENDING" }] },
+    { "collectionGroup": "alerts", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "severity", "order": "ASCENDING" }, { "fieldPath": "ts", "order": "DESCENDING" }] }
+  ],
+  "fieldOverrides": []
+}

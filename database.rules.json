@@ -1,0 +1,20 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "live": {
+      ".read": "auth != null && auth.token.role != null"
+    },
+    "commands": {
+      ".read": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')",
+      "$deviceId": {
+        ".indexOn": [
+          "state"
+        ]
+      }
+    },
+    "meta": {
+      ".read": false
+    }
+  }
+}

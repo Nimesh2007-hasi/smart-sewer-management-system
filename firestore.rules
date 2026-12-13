@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function role() { return request.auth.token.role; }
+    function isAdmin() { return signedIn() && role() == 'admin'; }
+    function isStaff() { return signedIn() && (role() == 'admin' || role() == 'operator'); }
+    function isMember() { return isStaff() || (signedIn() && role() == 'viewer'); }
+
+    // Clients can never create sensor data, diversion commands, tank records or users.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['notifications', 'displayName']);
+      allow create, delete: if false;
+      match /fcmTokens/{token} { allow read, write: if signedIn() && request.auth.uid == uid; }
+    }
+    match /devices/{id} {
+      allow read: if isMember();
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'notes']);
+      allow create, delete: if false;
+    }
+    match /monitoringStations/{id} { allow read: if isMember(); allow write: if isAdmin(); }
+    match /sensorReadings/{id} { allow read: if isMember(); allow write: if false; }
+    match /alerts/{id} {
+      allow read: if isMember();
+      allow update: if isStaff() && request.resource.data.status == 'acknowledged'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acknowledgedBy', 'acknowledgedAt']);
+      allow create, delete: if false;
+    }
+    match /diversionEvents/{id} { allow read: if isMember(); allow write: if false; }
+    match /tankRecords/{id} { allow read: if isMember(); allow write: if false; }
+    match /disposalRecords/{id} { allow read: if isMember(); allow create: if isStaff(); allow update, delete: if false; }
+    match /systemSettings/{id} { allow read: if isMember(); allow write: if isAdmin(); }
+    // Device HMAC secrets: server only.
+    match /deviceSecrets/{id} { allow read, write: if false; }
+  }
+}
