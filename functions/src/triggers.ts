@@ -6,7 +6,6 @@ import type { AlertKind, Reading, Severity } from "./shared/types";
 import { resolveAlert, upsertAlert } from "./alerts";
 import { issueCommand, logState, TERMINAL } from "./commands";
 
-/** Abnormal-condition processing: runs the shared detection rules on every new reading. */
 export const processReading = onValueWritten({ ref: "/live/stations/{stationId}/reading" }, async (event) => {
   const stationId = event.params.stationId; const last = event.data.after.val() as Reading | null;
   if (!last) return;

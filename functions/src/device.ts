@@ -6,16 +6,7 @@ import { resolveAlert } from "./alerts";
 import { logState } from "./commands";
 import { tankStatusOf } from "./shared/guard";
 
-/**
- * ESP32 → cloud interface (HTTPS). No Firebase credentials ever live on the device.
- *
- * Every request carries:
- *   x-device-id, x-timestamp (epoch ms, device clock synced via NTP),
- *   x-signature = hex(HMAC-SHA256(secret, `${deviceId}.${timestamp}.${METHOD}.${path}.${rawBody}`))
- * The secret is stored in Firestore `deviceSecrets/{deviceId}` (denied to all clients by rules).
- * Timestamps must be within ±2 min and strictly increasing per device (replay protection).
- * Server time is authoritative for stored readings.
- */
+
 const SKEW_MS = 120_000;
 const num = z.number().finite();
 

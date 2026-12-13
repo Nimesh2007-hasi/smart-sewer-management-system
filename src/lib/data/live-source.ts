@@ -5,18 +5,40 @@ import { DEFAULT_SETTINGS } from "@/shared/defaults";
 import { STATIONS } from "@/lib/network";
 import { getDb, getRtdb } from "@/lib/firebase/client";
 
-/**
- * LIVE data source (Stages 2–6). Reads what Cloud Functions / ESP32 ingestion wrote:
- *   Realtime Database: live/stations/{id}/{reading,recent}, live/devices/{id}, live/tank, live/valves/{gate}
- *   Firestore:         alerts, diversionEvents (command lifecycle), disposalRecords, systemSettings/main
- * The browser NEVER writes sensor data or valve state — only Cloud Functions do.
- */
+
 function emptySnapshot(): Snapshot {
   const now = Date.now(); const s = DEFAULT_SETTINGS;
   const tank: TankState = { capacityL: s.tank.capacityL, heightCm: s.tank.heightCm, levelCm: 0, levelPct: 0, volumeL: 0, availableL: s.tank.capacityL, floatSwitchFull: false, sensorOk: false, status: "sensor-fault", fillRateLpm: 0, lastEmptiedAt: 0, ts: 0 };
   const valve: ValveState = { gateId: "GATE-01", label: "Diversion gate G-01", stationId: "ST-04", commanded: "normal", feedback: "unknown", limitSwitches: { normal: false, tank: false }, emergencyOverride: false, ts: 0 };
   return { ts: now, stations: STATIONS, devices: [], readings: {}, history: {}, tank, tankHistory: [], valve, commands: [], diversionEvents: [], alerts: [], activity: [], disposals: [], settings: structuredClone({ ...s, demoMode: false }) };
 }
+
+function normalizeReading(
+  raw: Partial<Reading>,
+  stationId: string,
+): Reading {
+  return {
+    stationId,
+    ts: Number(raw.ts) || Date.now(),
+
+    ph: Number(raw.ph ?? 0),
+    turbidity: Number(raw.turbidity ?? 0),
+    ec: Number(raw.ec ?? 0),
+    tds: Number(raw.tds ?? 0),
+
+    tempC: Number(raw.tempC ?? 0),
+    levelCm: Number(raw.levelCm ?? 0),
+    flowLs: Number(raw.flowLs ?? 0),
+
+    availableSensors: raw.availableSensors ?? ["turbidity"],
+
+    turbidityUnit: raw.turbidityUnit ?? "index",
+    turbidityADC: raw.turbidityADC,
+    turbidityVoltage: raw.turbidityVoltage,
+    turbidityCondition: raw.turbidityCondition,
+  };
+}
+
 
 export function subscribeLive(emit: (s: Snapshot) => void): () => void {
   const rt = getRtdb(); const fs = getDb();
@@ -29,22 +51,28 @@ export function subscribeLive(emit: (s: Snapshot) => void): () => void {
     const v = (snap.val() ?? {}) as Record<string, { reading?: Reading; recent?: Reading[] }>;
     for (const [id, node] of Object.entries(v)) {
       const h = st.history[id] ?? [];
-      for (const point of node.recent ?? []) h.push({ ...point, stationId: id });
-      if (node.reading) {
-        st.readings[id] = { ...node.reading, stationId: id };
-        h.push({ ...node.reading, stationId: id });
-      }
+     for (const point of node.recent ?? []) {
+  h.push(normalizeReading(point, id));
+}
+
+if (node.reading) {
+  const reading = normalizeReading(node.reading, id);
+
+  st.readings[id] = reading;
+  h.push(reading);
+}
       const unique = new Map(h.map((point) => [point.ts, point]));
       st.history[id] = [...unique.values()].sort((a, b) => a.ts - b.ts).slice(-500);
     }
     push();
   }));
-  // Cloud Function stores one durable reading per minute in Firestore. Merge these
-  // with the short RTDB recent window so reports survive browser refreshes.
   off.push(onSnapshot(query(collection(fs, "sensorReadings"), orderBy("ts", "desc"), limit(500)), (q) => {
     const byStation = new Map<string, Reading[]>();
     for (const docSnap of q.docs) {
-      const point = docSnap.data() as Reading;
+const point = normalizeReading(
+  docSnap.data() as Partial<Reading>,
+  String(docSnap.data().stationId ?? ""),
+);
       if (!point.stationId || !Number.isFinite(point.ts)) continue;
       const rows = byStation.get(point.stationId) ?? [];
       rows.push(point);
