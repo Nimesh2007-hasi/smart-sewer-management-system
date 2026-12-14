@@ -14,23 +14,31 @@ function emptySnapshot(): Snapshot {
 }
 
 function normalizeReading(
-  raw: Partial<Reading>,
+  raw: Partial<Reading> & {
+    tds_ppm?: number;
+    ec_uScm?: number;
+  },
   stationId: string,
 ): Reading {
   return {
     stationId,
+
     ts: Number(raw.ts) || Date.now(),
 
     ph: Number(raw.ph ?? 0),
+
     turbidity: Number(raw.turbidity ?? 0),
-    ec: Number(raw.ec ?? 0),
-    tds: Number(raw.tds ?? 0),
+
+tds: Number(raw.tds ?? raw.tds_ppm ?? 0),
+
+    ec: Number(raw.ec_uScm ?? raw.ec ?? 0),
 
     tempC: Number(raw.tempC ?? 0),
     levelCm: Number(raw.levelCm ?? 0),
     flowLs: Number(raw.flowLs ?? 0),
 
-    availableSensors: raw.availableSensors ?? ["turbidity"],
+    availableSensors:
+      raw.availableSensors ?? ["turbidity"],
 
     turbidityUnit: raw.turbidityUnit ?? "index",
     turbidityADC: raw.turbidityADC,
@@ -38,6 +46,7 @@ function normalizeReading(
     turbidityCondition: raw.turbidityCondition,
   };
 }
+
 
 
 export function subscribeLive(emit: (s: Snapshot) => void): () => void {
@@ -60,6 +69,46 @@ if (node.reading) {
 
   st.readings[id] = reading;
   h.push(reading);
+
+  // Update holding tank from the ultrasonic sensor
+  if (id === "ST-01") {
+    const raw = node.reading as any;
+
+    const levelCm = Number(raw.levelCm ?? 0);
+    const levelPct = Number(raw.levelPct ?? 0);
+
+    st.tank = {
+      ...st.tank,
+
+      levelCm,
+      levelPct: Math.max(0, Math.min(100, levelPct)),
+
+      // Calculate volume using the configured tank capacity
+      volumeL:
+        (Math.max(0, Math.min(100, levelPct)) / 100) *
+        st.tank.capacityL,
+
+      availableL:
+        st.tank.capacityL -
+        ((Math.max(0, Math.min(100, levelPct)) / 100) *
+          st.tank.capacityL),
+
+      sensorOk: raw.ultrasonicOk === true,
+      status:
+        raw.ultrasonicOk === true
+          ? "normal"
+          : "sensor-fault",
+
+      ts: Number(raw.ts) || Date.now(),
+    };
+
+    st.tankHistory.push({
+      ts: st.tank.ts,
+      levelPct: st.tank.levelPct,
+    });
+
+    st.tankHistory = st.tankHistory.slice(-300);
+  }
 }
       const unique = new Map(h.map((point) => [point.ts, point]));
       st.history[id] = [...unique.values()].sort((a, b) => a.ts - b.ts).slice(-500);

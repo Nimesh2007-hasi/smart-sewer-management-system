@@ -1,7 +1,28 @@
+
 "use client";
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { DataQuality, DataSource, OperatingMode, Snapshot } from "@/shared/types";
-import { SimulationEngine, type AnomalyKind } from "@/lib/simulation/engine";
+
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+
+import type {
+  DataQuality,
+  DataSource,
+  OperatingMode,
+  Snapshot,
+} from "@/shared/types";
+
+import {
+  SimulationEngine,
+  type AnomalyKind,
+} from "@/lib/simulation/engine";
+
 import { subscribeLive } from "./live-source";
 import { liveAcknowledge } from "./live-actions";
 import { DATA_MODE } from "@/lib/firebase/client";
@@ -10,7 +31,7 @@ import { useAuth } from "@/lib/auth/auth-context";
 
 export interface Actions {
   acknowledgeAlert(id: string): Promise<void>;
-  /** Present only in demo mode. Drives the simulator so alerts, diversion and tank changes can be demonstrated. */
+
   demo: null | {
     injectAnomaly(stationId: string, kind: AnomalyKind): void;
     clearAnomalies(): void;
@@ -18,63 +39,196 @@ export interface Actions {
     setValveFault(on: boolean): void;
     setTankLevel(pct: number): void;
     setOperatingMode(mode: OperatingMode): void;
-    state(): { valveFault: boolean; offline: string[] };
+    state(): {
+      valveFault: boolean;
+      offline: string[];
+    };
   };
 }
-interface DataCtx { snap: Snapshot; now: number; online: boolean; source: DataSource; actions: Actions; quality(stationId: string): DataQuality }
-const Ctx = createContext<DataCtx | null>(null);
-export const useData = () => { const c = useContext(Ctx); if (!c) throw new Error("useData outside DataProvider"); return c; };
 
-export function DataProvider({ children }: { children: ReactNode }) {
+interface DataCtx {
+  snap: Snapshot;
+  now: number;
+  online: boolean;
+  source: DataSource;
+  actions: Actions;
+  quality(stationId: string): DataQuality;
+}
+
+const Ctx = createContext<DataCtx | null>(null);
+
+export const useData = () => {
+  const context = useContext(Ctx);
+
+  if (!context) {
+    throw new Error("useData outside DataProvider");
+  }
+
+  return context;
+};
+
+export function DataProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
   const { user } = useAuth();
-  const source: DataSource = DATA_MODE === "live" ? "live" : "simulated";
+
+  const source: DataSource =
+    DATA_MODE === "live" ? "live" : "simulated";
+
   const engine = useRef<SimulationEngine | null>(null);
+
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [now, setNow] = useState(0);
   const [online, setOnline] = useState(true);
+
   const by = user?.name ?? "Unknown";
 
+  // Initialize live or simulated data source
   useEffect(() => {
-    setOnline(navigator.onLine); setNow(Date.now());
-    const up = () => setOnline(true); const down = () => setOnline(false);
-    window.addEventListener("online", up); window.addEventListener("offline", down);
-    const clock = setInterval(() => setNow(Date.now()), 1000);
-    let stop = () => {};
+    setOnline(navigator.onLine);
+    setNow(Date.now());
+
+    const handleOnline = () => setOnline(true);
+    const handleOffline = () => setOnline(false);
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+
+    const clock = setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+
+    let stop: () => void = () => {};
+
     if (source === "simulated") {
-      const e = new SimulationEngine(); engine.current = e; setSnap(e.snapshot());
-      const t = setInterval(() => { e.tick(); setSnap(e.snapshot()); }, 2000);
-      stop = () => clearInterval(t);
+      const simulation = new SimulationEngine();
+
+      engine.current = simulation;
+      setSnap(simulation.snapshot());
+
+      const timer = setInterval(() => {
+        simulation.tick();
+        setSnap(simulation.snapshot());
+      }, 2000);
+
+      stop = () => clearInterval(timer);
     } else {
+      engine.current = null;
       stop = subscribeLive(setSnap);
     }
-    return () => { stop(); clearInterval(clock); window.removeEventListener("online", up); window.removeEventListener("offline", down); };
+
+    return () => {
+      stop();
+      clearInterval(clock);
+
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
   }, [source]);
 
+  // Application actions
   const actions = useMemo<Actions>(() => {
-    const e = () => engine.current!;
-    const refresh = () => { if (engine.current) setSnap(engine.current.snapshot()); };
+    const getEngine = () => {
+      if (!engine.current) {
+        throw new Error("Simulation engine is unavailable");
+      }
+
+      return engine.current;
+    };
+
+    const refresh = () => {
+      if (engine.current) {
+        setSnap(engine.current.snapshot());
+      }
+    };
+
     if (source === "simulated") {
       return {
-        async acknowledgeAlert(id) { e().acknowledgeAlert(id, by); refresh(); },
+        async acknowledgeAlert(id) {
+          getEngine().acknowledgeAlert(id, by);
+          refresh();
+        },
+
         demo: {
-          injectAnomaly: (id, k) => { e().injectAnomaly(id, k); refresh(); },
-          clearAnomalies: () => { e().clearAnomalies(); refresh(); },
-          setDeviceOnline: (id, on) => { e().setDeviceOnline(id, on); refresh(); },
-          setValveFault: (on) => { e().setValveFault(on); refresh(); },
-          setTankLevel: (p) => { e().setTankLevel(p); refresh(); },
-          setOperatingMode: (m) => { e().setOperatingMode(m, by); refresh(); },
-          state: () => ({ valveFault: e().valveFaultOn, offline: e().offlineIds }),
+          injectAnomaly: (id, kind) => {
+            getEngine().injectAnomaly(id, kind);
+            refresh();
+          },
+
+          clearAnomalies: () => {
+            getEngine().clearAnomalies();
+            refresh();
+          },
+
+          setDeviceOnline: (id, on) => {
+            getEngine().setDeviceOnline(id, on);
+            refresh();
+          },
+
+          setValveFault: (on) => {
+            getEngine().setValveFault(on);
+            refresh();
+          },
+
+          setTankLevel: (pct) => {
+            getEngine().setTankLevel(pct);
+            refresh();
+          },
+
+          setOperatingMode: (mode) => {
+            getEngine().setOperatingMode(mode, by);
+            refresh();
+          },
+
+          state: () => ({
+            valveFault: getEngine().valveFaultOn,
+            offline: getEngine().offlineIds,
+          }),
         },
       };
     }
-    return { acknowledgeAlert: (id) => liveAcknowledge(id, by), demo: null };
+
+    return {
+      acknowledgeAlert: (id) => liveAcknowledge(id, by),
+      demo: null,
+    };
   }, [source, by]);
 
-  const value = useMemo(() => snap ? ({
-    snap, now, online, source, actions,
-    quality: (id: string) => qualityOf(snap.readings[id]?.ts, now, source, online, snap.settings.staleAfterSec),
-  }) : null, [snap, now, online, source, actions]);
+  // Prepare shared application data
+  const value = useMemo<DataCtx | null>(() => {
+    if (!snap) return null;
 
-  if (!value) return <div className="grid min-h-[60vh] place-items-center text-sm text-muted-foreground">Connecting to data source…</div>;
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+    return {
+      snap,
+      now,
+      online,
+      source,
+      actions,
+
+      quality: (stationId: string) =>
+        qualityOf(
+          snap.readings[stationId]?.ts,
+          now,
+          source,
+          online,
+          snap.settings.staleAfterSec,
+        ),
+    };
+  }, [snap, now, online, source, actions]);
+
+  if (!value) {
+    return (
+      <div className="grid min-h-[60vh] place-items-center text-sm text-muted-foreground">
+        Connecting to data source…
+      </div>
+    );
+  }
+
+  return (
+    <Ctx.Provider value={value}>
+      {children}
+    </Ctx.Provider>
+  );
 }
