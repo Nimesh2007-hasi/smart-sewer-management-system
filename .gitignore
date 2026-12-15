@@ -1,14 +1,24 @@
-node_modules
-.next
-.env*.local
-.env
+# Logs
+logs
 *.log
-functions/lib
-functions/node_modules
-functions/src/shared
-service-account*.json
-.vercel
-next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
 
-# Local ESP32 credentials
-firmware/esp32_node/config.local.h
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
